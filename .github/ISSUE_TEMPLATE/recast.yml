@@ -1,0 +1,64 @@
+name: 视频换角试单咨询
+description: 用文字说明一个镜头，先评估可行性与预算。请勿上传素材或隐私信息。
+title: "[视频换角] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **本 Issue 会公开显示，请只用文字描述。**
+        请勿上传图片、视频、人脸、网盘链接、联系方式、支付信息或客户资料。此处不收款。
+        [查看真实对比与参考价](https://github.com/chenchali002-cmyk/H3-Studio/blob/main/docs/recast.md)
+  - type: dropdown
+    id: length
+    attributes:
+      label: 期望时长
+      options:
+        - 约 1 秒试样（参考 ¥29 起）
+        - 最多 3 秒（参考 ¥99 起）
+        - 最多 5 秒（参考 ¥149 起）
+        - 有多个镜头，先评估拆分方式
+    validations:
+      required: true
+  - type: dropdown
+    id: aspect
+    attributes:
+      label: 画幅
+      options:
+        - 横屏
+        - 竖屏
+        - 方形
+        - 其他或待定
+    validations:
+      required: true
+  - type: input
+    id: brief
+    attributes:
+      label: 用途、动作和希望换成的角色
+      description: 只用文字。说明人物数量，是否有遮挡、转身、切镜或运镜。
+      placeholder: 原创漫剧，单人在柜台后挥手，换成自己的动画店员，固定镜头，无遮挡
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: 声音处理
+      options:
+        - 静音或无声素材
+        - 保留已获授权的原声
+        - 还未确定
+  - type: input
+    id: budget
+    attributes:
+      label: 预算区间与期望交期（可选）
+      placeholder: 例如 100 至 150 元，时间可商量
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 咨询须知
+      options:
+        - label: 我知道这里是公开咨询区，不会发布素材、外链、个人信息或支付信息。
+          required: true
+        - label: 仅使用自有或获授权的素材，涉及真人会先取得单独同意，接受 AI 生成标识。
+          required: true
+        - label: 我了解此处为估价咨询，提交不等同于下单，具体效果、费用和交期另行确认。
+          required: true
