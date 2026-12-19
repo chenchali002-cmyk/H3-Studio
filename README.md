@@ -4,6 +4,10 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
 
 用一句话编剧，或亲手排练一场戏。React + Three.js + FastAPI + SQLite，支持 Codex CLI、DeepSeek、Claude 和 Gemini。当前为开发版。
 
+## Windows 首镜快速开始
+
+解压已构建的 Windows 包，双击 **Install-H3Studio.cmd**，再从首页点 **生成第一个镜头**。复用你已有的 ComfyUI 和 MiniMax H3；无需编剧 API。 [完整安装、自检与模型说明](docs/first-shot.md)
+
 ## 视频换角试单
 
 有一段拍好的动作，想试试自己的原创角色演起来是什么样？这里提供按镜头计价的本地制作服务。适合 AI 漫剧、独立动画和原创角色短视频。
@@ -34,7 +38,7 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
     pnpm run build
     .\.venv\Scripts\python.exe server.py
 
-打开 http://127.0.0.1:18765/ 。本地项目、日志和生成结果位于 data 目录。不要将服务暴露到公网。测试命令为 .\.venv\Scripts\python.exe -m unittest test_studio test_providers test_recast。
+打开 http://127.0.0.1:18765/ 。本地项目、日志和生成结果位于 data 目录。不要将服务暴露到公网。测试命令为 .\.venv\Scripts\python.exe -m unittest test_studio test_providers test_recast test_first_shot。
 
 ## 可选集成
 

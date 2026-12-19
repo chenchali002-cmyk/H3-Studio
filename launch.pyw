@@ -1,8 +1,9 @@
 import os,sys,subprocess,webbrowser,time,urllib.request,ctypes
 from pathlib import Path
+from setup_config import studio_port
 root=Path(__file__).resolve().parent
 (root/'data/logs').mkdir(parents=True,exist_ok=True)
-url='http://127.0.0.1:18765/'
+url=f'http://127.0.0.1:{studio_port()}/'
 def ready():
     try:
         with urllib.request.urlopen(url+'api/projects',timeout=1) as r:return r.status==200

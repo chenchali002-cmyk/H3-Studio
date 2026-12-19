@@ -9,9 +9,12 @@ from engine import HOME, CORE, MEDIA, LOG, render, graphs, media, assemble, ff, 
 from director import generate, ROOT, CODEX, SKILLS
 import uvicorn
 import recast_service
+from first_shot import preflight, shot_spec
+from setup_config import studio_port
 
 app=FastAPI(lifespan=recast_service.lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-url='http://127.0.0.1:18765'
+studio_http_port=studio_port()
+url=f'http://127.0.0.1:{studio_http_port}'
 BRIDGE = Path(os.getenv('H3_BRIDGE') or Path.home()/'H3StudioBridge')
 def db():
     return sqlite3.connect(HOME/'studio.db',timeout=15)
@@ -25,7 +28,7 @@ with db() as c:
 
 @app.middleware('http')
 async def guard(req:Request,call_next):
-    if req.headers.get('host') not in ['127.0.0.1:18765','localhost:18765'] or (req.method!='GET' and req.headers.get('origin') not in [None,url,'http://localhost:18765']):
+    if req.headers.get('host') not in [f'127.0.0.1:{studio_http_port}',f'localhost:{studio_http_port}'] or (req.method!='GET' and req.headers.get('origin') not in [None,url,f'http://localhost:{studio_http_port}']):
         return JSONResponse({'error':'仅允许本地请求'},403)
     try: return await call_next(req)
     except Exception as e: return JSONResponse({'error':str(e)[:800]},400)
@@ -110,6 +113,26 @@ def queue(d:dict):
         rows.append((key,d['project'],shot['id'],json.dumps(shot,ensure_ascii=False),'排队中','','',time.time()))
     with db() as c: c.executemany('insert into jobs values(?,?,?,?,?,?,?,?)',rows)
     return [r[0] for r in rows]
+
+@app.get('/api/first-shot')
+def first_shot_status():
+    return preflight()
+
+@app.post('/api/first-shot')
+def queue_first_shot(d:dict):
+    project, shot = d.get('project'), d.get('shot')
+    if not all(isinstance(v,str) and re.fullmatch(r'[0-9a-f-]{36}',v) for v in (project, shot)):
+        raise HTTPException(400,'首镜项目编号无效')
+    with db() as c:
+        if not c.execute('select 1 from projects where id=?',(project,)).fetchone():
+            raise HTTPException(400,'首镜项目未保存，请重试')
+        existing = c.execute("select id from jobs where project=? and shot=? and state in ('排队中','运行中','完成')",(project,shot)).fetchone()
+    if existing:
+        return [existing[0]]
+    checks = preflight()
+    if not checks['ready']:
+        raise HTTPException(400, '首镜自检未通过：' + '；'.join(x['label'] for x in checks['checks'] if not x['ok']))
+    return queue(dict(project=project,shots=[shot_spec(shot)]))
 
 @app.get('/api/jobs')
 def jobs():
@@ -204,4 +227,4 @@ app.mount('/media',StaticFiles(directory=MEDIA),name='media')
 app.mount('/',StaticFiles(directory=ROOT/'dist',html=True),name='front')
 if __name__=='__main__':
     threading.Thread(target=worker,daemon=True).start()
-    uvicorn.run(app,host='127.0.0.1',port=18765,access_log=False,log_level='warning')
+    uvicorn.run(app,host='127.0.0.1',port=studio_http_port,access_log=False,log_level='warning')

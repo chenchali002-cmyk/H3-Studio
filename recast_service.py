@@ -8,6 +8,7 @@ from recast import (MEDIA,HOME,FF,VIDEO_EXT,IMAGE_EXT,checkasset,probe,prepare,t
     process_track,preview_track,replace_graph,execute,finish,comparison,export_timeline,CREATE_NO_WINDOW,
     subject_graph,merge_subject)
 from engine import CORE, PORT
+from setup_config import studio_port
 
 DB=HOME/'casting.db'
 # The main Studio generator and recast worker share one local GPU and ComfyUI port.
@@ -136,10 +137,11 @@ async def lifespan(app):
     try:yield
     finally:stop.set()
 app=FastAPI(openapi_url=None,docs_url=None,redoc_url=None)
-origins=['http://127.0.0.1:18765','http://localhost:18765']
+hosts=tuple(f'{name}:{studio_port()}' for name in ('127.0.0.1','localhost'))
+origins=['http://'+host for host in hosts]
 @app.middleware('http')
 async def access(req:Request,call_next):
-    if req.headers.get('sec-fetch-site')=='cross-site' or req.headers.get('host') not in ('127.0.0.1:18765','localhost:18765') or req.headers.get('origin') not in [None,*origins]:
+    if req.headers.get('sec-fetch-site')=='cross-site' or req.headers.get('host') not in hosts or req.headers.get('origin') not in [None,*origins]:
         return JSONResponse(dict(error='只允许本机创作台请求'),403)
     if req.method=='POST' and (not req.headers.get('content-length','').isdigit() or req.headers.get('content-type','').split(';')[0]!='application/json' or int(req.headers.get('content-length','0'))>80000):
         return JSONResponse(dict(error='无效请求'),400)

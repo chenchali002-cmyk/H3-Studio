@@ -2,12 +2,13 @@ import os,shutil
 import json, math, pathlib, subprocess, sys, time, urllib.request, urllib.error, uuid, socket
 from contextlib import contextmanager
 from director import read
+from setup_config import local_setting
 
 HOME = pathlib.Path(__file__).resolve().parent/'data'
-CORE = pathlib.Path(os.getenv('COMFY_ROOT') or HOME/'ComfyUI')
+CORE = pathlib.Path(local_setting('COMFY_ROOT', 'comfy_root') or HOME/'ComfyUI')
 MEDIA = HOME / 'media'
 LOG = HOME / 'logs'
-FF = os.getenv('H3_FFMPEG') or shutil.which('ffmpeg') or 'ffmpeg.exe'
+FF = local_setting('H3_FFMPEG', 'ffmpeg') or shutil.which('ffmpeg') or 'ffmpeg.exe'
 PORT = 18819
 for path in [MEDIA, LOG, HOME/'cache', HOME/'user']:
     path.mkdir(exist_ok=True,parents=True)
@@ -103,7 +104,7 @@ def engine(tag,report):
     with socket.socket() as probe:
         if not probe.connect_ex(('127.0.0.1',PORT)): raise RuntimeError('专用 ComfyUI 端口忙，请等待上次任务结束')
     signal=HOME/'cache'/(uuid.uuid4().hex+'.stop')
-    args=[str(CORE/'.venv/Scripts/python.exe'),'-B',str(pathlib.Path(__file__).with_name('backend_runner.py')),str(signal),'--listen','127.0.0.1','--port',str(PORT),
+    args=[str(CORE/'.venv/Scripts/python.exe'),'-I','-B',str(pathlib.Path(__file__).with_name('backend_runner.py')),str(signal),'--listen','127.0.0.1','--port',str(PORT),
         '--offline','--disable-auto-launch','--lowvram','--disable-pinned-memory','--use-pytorch-cross-attention',
         '--input-directory',str(MEDIA),'--output-directory',str(MEDIA),'--temp-directory',str(HOME/'cache'/tag),
         '--user-directory',str(HOME/'user'),'--disable-all-custom-nodes','--whitelist-custom-nodes','ComfyUI-H3Split','ComfyUI-GGUF']

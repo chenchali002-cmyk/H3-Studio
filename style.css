@@ -29,3 +29,5 @@ textarea,input:not([type=range]){background:#14151b;border:1px solid #30313a;bor
 button.recast-entry,.kinds button.recast-entry{color:#7de4cc}.kinds button.recast-entry:hover{color:#b8ffec}
 @media(max-width:1050px){.kinds.row{flex-wrap:wrap;gap:10px 16px}.composer .tryout{position:static;margin-bottom:14px}}
 @media(max-width:680px){.kinds.row{display:flex;flex-wrap:wrap;overflow:visible}.kinds.row button{font-size:13px}}
+
+.first-checks{padding-left:1.2em;overflow-wrap:anywhere}.first-checks li{margin:.8em 0}.first-checks small{display:block;margin:.25em 0}

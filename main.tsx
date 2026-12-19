@@ -40,6 +40,7 @@ function spec(p,s){
 }
 class Guard extends React.Component<any,any>{state={error:''};static getDerivedStateFromError(e){return {error:e.message}}render(){return this.state.error?<p>片场载入失败，检查模型是否自包含或恢复版本。{this.state.error}</p>:this.props.children}}
 function App(){
+ const [firstCheck,FC]=S<any>(null)
  const [casting,showCast]=S(location.hash==='#recast'),[source,recastSource]=S('')
  function openCast(file=''){
    recastSource(file);showCast(true);U('');window.scrollTo(0,0)
@@ -75,6 +76,8 @@ function App(){
  function blank(){load(init({title:'未命名片场',logline:cfg.idea,shots:[{title:'镜头 01',prompt:cfg.idea,storyboard:{}}]},{...cfg,duration:5}))}
  async function openProject(id){if(p)await persist(p);load(await api('/api/project/'+id))}
  function home(){if(p)persist(p);P(null);switchMode('灵感模式');window.scrollTo(0,0)}
+ function openFirst(){U('生成第一个镜头');FC(null);busy('检查本地 H3',async()=>FC(await api('/api/first-shot')))}
+ function makeFirst(){busy('准备首镜任务',async()=>{const p0=init({title:'首镜 · 灯塔与红狐',logline:'H3 本地首镜，768×480，22 帧。',shots:[{title:'红狐望向灯塔',prompt:'Fixed medium-wide shot at fox eye level, 35mm lens. A red fox in a blue scarf turns toward the light of a lighthouse at dusk.',storyboard:{主体动作与表情:'红狐转头望向灯塔'}}]},{...defaults,duration:0.92});await api('/api/save',p0);await api('/api/first-shot',{project:p0.id,shot:p0.shots[0].id});load(p0);J(await api('/api/jobs'));U('生成队列')})}
  function open(v){U(v);if(v==='我的作品')list();if(v==='版本历史')api('/api/versions/'+p.id).then(F);if(v==='素材库')api('/api/assets').then(rows=>A(rows.filter(n=>!/^RC_/i.test(n)||/_(out|full)\.mp4$/i.test(n))))}
  function asset(dest,role){K(dest);O(role);open('素材库')}
  function bind(v){if(target==='wish')patch({refs:{...cfg.refs,[slot]:v}});else update({refs:{...s.refs,[slot]:v}});U('')}
@@ -146,7 +149,7 @@ return <><header><div className="bar"><button className="brand" onClick={home}><
  {!s?<main className="home">
  <section className="hero"><div className="heroart"/><div className="copy"><div className="overline"><i/> H3 STUDIO　/　AI FILM LAB</div><h1>今天，想拍一个<br/>怎样的故事<span>？</span></h1></div>
  <button className="example" onClick={sample}><Play fill="white"/> 灯塔邮差 <span>·　30s</span></button></section>
- <section className="composer"><button className="tryout" onClick={lesson}>▶ 试拍双人递物 · 6 秒</button><div className="kinds row">{['AI 漫剧','图片生成','视频生成','图生视频'].map((v,i)=>{const Icon=[Clapperboard,Images,Video,MonitorPlay][i];return <button key={v} className={cfg.kind===v?'selected':''} onClick={()=>patch({kind:v})}><Icon/>{v}</button>})}<button className="recast-entry" onClick={()=>openCast()}><RefreshCw/>视频换角</button></div>
+ <section className="composer"><button className="cta" onClick={openFirst}><Play/>生成第一个镜头</button><button className="tryout" onClick={lesson}>▶ 试拍双人递物 · 6 秒</button><div className="kinds row">{['AI 漫剧','图片生成','视频生成','图生视频'].map((v,i)=>{const Icon=[Clapperboard,Images,Video,MonitorPlay][i];return <button key={v} className={cfg.kind===v?'selected':''} onClick={()=>patch({kind:v})}><Icon/>{v}</button>})}<button className="recast-entry" onClick={()=>openCast()}><RefreshCw/>视频换角</button></div>
  <textarea ref={txt} value={cfg.idea} onChange={e=>{const idea=e.target.value,m=idea.match(/(\d+)\s*(秒|分钟)/),auto=m?Math.min(300,+m[1]*(m[2]==='分钟'?60:1)):0;patch({idea,...(auto?{duration:auto}:{})})}} placeholder="我想拍一个关于……的故事。写下你的想法，交给 AI 来分镜。" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')assist()}}/>
  <div className="row wrap">{Object.entries(cfg.refs).map(([k,v])=>v?<button key={k} onClick={()=>patch({refs:{...cfg.refs,[k]:null}})}><img width="30" src={'/media/'+v}/>{roles[k]}<X/></button>:null)}</div>
  <div className="row options"><button onClick={()=>asset('wish',cfg.kind==='图生视频'?'first':'character')}><Plus/>添加素材</button><b/>
@@ -173,6 +176,7 @@ return <><header><div className="bar"><button className="brand" onClick={home}><
  <span className="spacer"/><small>{s.model} · {spec(p,s).size.join('×')}</small><button disabled={s.lock} className="cta" onClick={()=>queue([s])}><Play/>{result(s)?'重新生成当前镜':'生成当前镜'}</button></div>
  {pro&&<details><summary>当前镜提示词 · H3</summary>{editor}</details>}</main>}
  {popup&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)U('')}}><section className={'drawer '+(popup==='工作流'?'large':'')}><div className="row heading"><h2>{popup}</h2><span className="spacer"/><button onClick={()=>U('')}><X/></button></div>
+ {popup==='生成第一个镜头'&&<><p>MiniMax H3 本地样片：768×480、22 帧，约 0.9 秒。不会调用编剧服务，不需要 API Key。</p>{firstCheck?<><ul className="first-checks">{firstCheck.checks.map(x=><li key={x.label}><b>{x.ok?'通过':'待处理'} · {x.label}</b>{x.hint&&<small>{x.hint}</small>}</li>)}</ul><div className="row wrap"><button onClick={openFirst} disabled={!!work}>重新检查</button><button className="cta" disabled={!firstCheck.ready||!!work} onClick={makeFirst}>用本机显卡生成</button></div></>:<p>检查本机环境中…</p>}<p>检查只确认文件和端口，实际能否生成以显卡跑出的成片为准。</p></>}
  {popup==='编剧设置'&&<div className="form"><label>剧本、分镜和改稿共用此服务{pick(['Codex','DeepSeek','Claude','Gemini'],writer,setWriter)}</label>
  {writer==='Codex'?<p>使用本机 CLI 登录态和可选剧本技能。</p>:<><label>模型 ID，可按账号权限修改<input value={models[writer]} onChange={e=>setModels({...models,[writer]:e.target.value})}/></label><label>API Key，仅本次页面有效<input type="password" autoComplete="off" placeholder="留空使用服务端环境变量" value={keys[writer]||''} onChange={e=>setKeys({...keys,[writer]:e.target.value})}/></label><p>生成时将创意和相关分镜发给 {writer} 官方 API，按账号计费。不会发送本机私有技能文件。刷新页面清空密钥并回到 Codex。</p><button onClick={()=>setKeys({})}>清空所有临时密钥</button></>}
  <button className="cta" onClick={()=>U('')}>使用 {writer}</button></div>}
