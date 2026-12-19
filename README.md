@@ -4,6 +4,18 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
 
 用一句话编剧，或亲手排练一场戏。React + Three.js + FastAPI + SQLite，支持 Codex CLI、DeepSeek、Claude 和 Gemini。当前为开发版。
 
+## 视频换角试单
+
+有一段拍好的动作，想试试自己的原创角色演起来是什么样？这里提供按镜头计价的本地制作服务。适合 AI 漫剧、独立动画和原创角色短视频。
+
+[![咖啡馆挥手，左边是 3D 原片，右边是 AI 换角实测。点开查看范围与价格。](docs/recast-cafe.webp)](docs/recast.md)
+
+**[通过 GitHub Issues 咨询试单](https://github.com/chenchali002-cmyk/H3-Studio/issues/new?template=recast.yml)**　·　[查看样片、参考价与交付范围](docs/recast.md)
+
+1 秒试样 ¥29 起，可抵同镜头正式制作费。开源项目继续免费使用。**Issue 完全公开，只填文字需求，请勿上传人脸、客户素材、联系方式或支付信息。**
+
+## 试用导演台
+
 ![双人绕桌递物练习](lesson.jpg)
 
 [新手操作手册](public/guide.txt) · 从首页进入「打开双人递物练习」，即可离线排演，不需要模型或 API Key。
