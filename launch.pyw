@@ -14,5 +14,8 @@ if not ready():
         time.sleep(.3)
         if ready():break
         if child.poll()!=None:break
-if ready():webbrowser.open(url)
+if ready():
+    if '--no-browser' not in sys.argv:
+        webbrowser.open(url+('#recast' if '--recast' in sys.argv else ''))
+elif '--no-browser' in sys.argv:raise SystemExit(1)
 else:ctypes.windll.user32.MessageBoxW(0,'请查看 data/logs/launch.log','H3 Studio',16)

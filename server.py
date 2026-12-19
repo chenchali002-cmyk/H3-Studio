@@ -8,8 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from engine import HOME, CORE, MEDIA, LOG, render, graphs, media, assemble, ff, FF, api
 from director import generate, ROOT, CODEX, SKILLS
 import uvicorn
+import recast_service
 
-app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(lifespan=recast_service.lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 url='http://127.0.0.1:18765'
 BRIDGE = Path(os.getenv('H3_BRIDGE') or Path.home()/'H3StudioBridge')
 def db():
@@ -76,7 +77,7 @@ def upload(file:UploadFile):
 
 @app.get('/api/assets')
 def assets():
-    return [f.name for f in sorted(MEDIA.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if f.suffix.lower() in ['.jpg','.jpeg','.png','.webp','.mp4','.webm','.glb','.gltf','.mov']]
+    return [f.name for f in sorted(MEDIA.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if (not f.name.startswith('RC_') or re.fullmatch(r'RC_[a-f0-9]{15}_(out|full)\.mp4',f.name)) and f.suffix.lower() in ['.jpg','.jpeg','.png','.webp','.mp4','.webm','.glb','.gltf','.mov']]
 
 def state(key,status,msg='',file=''):
     with db() as c: c.execute('update jobs set state=?, info=?, file=? where id=?',(status,msg,file,key))
@@ -88,6 +89,9 @@ def worker():
         if not row:
             time.sleep(1)
             continue
+        if not recast_service.gpu_lock.acquire(blocking=False):
+            time.sleep(.8)
+            continue
         key,spec=row
         try:
             d=json.loads(spec)
@@ -95,6 +99,7 @@ def worker():
             result=render(d,key,lambda msg:state(key,'运行中',msg))
             state(key,'完成','',result)
         except Exception as e: state(key,'失败',str(e)[:900])
+        finally: recast_service.gpu_lock.release()
 
 @app.post('/api/queue')
 def queue(d:dict):
@@ -194,6 +199,7 @@ def sync_state(key:str):
     info=json.loads(p.read_text(encoding='utf8')) if p.exists() else {}
     return info.get('state') if info.get('id')==key else None
 
+app.mount('/api/recast',recast_service.app,name='recast')
 app.mount('/media',StaticFiles(directory=MEDIA),name='media')
 app.mount('/',StaticFiles(directory=ROOT/'dist',html=True),name='front')
 if __name__=='__main__':

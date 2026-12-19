@@ -14,6 +14,10 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
 
 1 秒试样 ¥29 起，可抵同镜头正式制作费。开源项目继续免费使用。**Issue 完全公开，只填文字需求，请勿上传人脸、客户素材、联系方式或支付信息。**
 
+## 双人镜头换角
+
+首页选择「视频换角」，点选要替换的人，给配角加排除点，先跟踪检查再生成。支持对比预览、局部合成和保留原声。[操作与依赖说明](docs/dual-recast.md)
+
 ## 试用导演台
 
 ![双人绕桌递物练习](lesson.jpg)
@@ -30,7 +34,7 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
     pnpm run build
     .\.venv\Scripts\python.exe server.py
 
-打开 http://127.0.0.1:18765/ 。本地项目、日志和生成结果位于 data 目录。不要将服务暴露到公网。测试命令为 .\.venv\Scripts\python.exe -m unittest test_studio test_providers。
+打开 http://127.0.0.1:18765/ 。本地项目、日志和生成结果位于 data 目录。不要将服务暴露到公网。测试命令为 .\.venv\Scripts\python.exe -m unittest test_studio test_providers test_recast。
 
 ## 可选集成
 

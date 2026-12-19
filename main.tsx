@@ -2,6 +2,7 @@ import React,{useState as S,useEffect as E,useRef as R,lazy,Suspense} from 'reac
 import {createRoot} from 'react-dom/client'
 import {Sparkles,Clapperboard,PanelsTopLeft,FolderOpen,Plus,Settings2,Palette,Film,Images,Video,Clock3,Ratio,ChevronDown,ArrowUpRight,Play,RefreshCw,Layers,Box,Lock,LockOpen,Send,Download,X,ChevronRight,LoaderCircle,WandSparkles,History,Camera,Save,Workflow,Activity,ArrowLeft,Check,ImagePlus,MonitorPlay} from 'lucide-react'
 import './style.css'
+const Recast=lazy(()=>import('./Recast'))
 const Stage=lazy(()=>import('./Stage').then(m=>({default:m.Stage})))
 const Graph=lazy(()=>import('./Graph'))
 const uid=()=>crypto.randomUUID(),styles=['日系动画','国漫','电影写实','3D 动画','水彩','像素风','自定义'],roles={character:'人物图',scene:'场景图',first:'起始画面',last:'结束画面'}
@@ -39,6 +40,19 @@ function spec(p,s){
 }
 class Guard extends React.Component<any,any>{state={error:''};static getDerivedStateFromError(e){return {error:e.message}}render(){return this.state.error?<p>片场载入失败，检查模型是否自包含或恢复版本。{this.state.error}</p>:this.props.children}}
 function App(){
+ const [casting,showCast]=S(location.hash==='#recast'),[source,recastSource]=S('')
+ function openCast(file=''){
+   recastSource(file);showCast(true);U('');window.scrollTo(0,0)
+   history.pushState({cast:true},'', '#recast')
+ }
+ function closeCast(){showCast(false);recastSource('');history.replaceState(null,'',location.pathname+location.search)}
+ E(()=>{const follow=()=>{showCast(location.hash==='#recast');recastSource('')};window.addEventListener('popstate',follow);return()=>window.removeEventListener('popstate',follow)},[])
+ async function checkGPU(){
+   let data:any
+   try{data=await (await fetch('/api/recast/tasks',{signal:AbortSignal.timeout(1600)})).json()}catch{return}
+   if(Array.isArray(data)&&data.some(job=>['运行中','排队中'].includes(job.state)))throw Error('视频换角队列正在运行，请在换角记录中查看进度后继续。')
+ }
+
  const [writer,setWriter]=S('Codex'),[keys,setKeys]=S({}),[models,setModels]=S({DeepSeek:'deepseek-flash',Claude:'claude-sonnet-4-6',Gemini:'gemini-2.5-flash'})
  function lesson(){
  const v=init({title:'练习 · 咖啡馆交接',logline:'绕过桌子，停步，递出包裹。练习不会调用模型。',shots:[{lesson:true,title:'赴约与交接',storyboard:{主体动作与表情:'阿宁绕过桌子，把包裹递给小禾',台词与语气:'小禾轻声说「谢谢」。'},prompt:'A young courier walks around a table to meet a friend, stops, turns and hands over a parcel. Static wide shot.'}]},{...defaults,duration:6});load(v);M('导演模式');localStorage.mode='导演模式'
@@ -61,7 +75,7 @@ function App(){
  function blank(){load(init({title:'未命名片场',logline:cfg.idea,shots:[{title:'镜头 01',prompt:cfg.idea,storyboard:{}}]},{...cfg,duration:5}))}
  async function openProject(id){if(p)await persist(p);load(await api('/api/project/'+id))}
  function home(){if(p)persist(p);P(null);switchMode('灵感模式');window.scrollTo(0,0)}
- function open(v){U(v);if(v==='我的作品')list();if(v==='版本历史')api('/api/versions/'+p.id).then(F);if(v==='素材库')api('/api/assets').then(A)}
+ function open(v){U(v);if(v==='我的作品')list();if(v==='版本历史')api('/api/versions/'+p.id).then(F);if(v==='素材库')api('/api/assets').then(rows=>A(rows.filter(n=>!/^RC_/i.test(n)||/_(out|full)\.mp4$/i.test(n))))}
  function asset(dest,role){K(dest);O(role);open('素材库')}
  function bind(v){if(target==='wish')patch({refs:{...cfg.refs,[slot]:v}});else update({refs:{...s.refs,[slot]:v}});U('')}
  const result=a=>a?.fileOverride||jobs.find(j=>j.project===p.id&&j.shot===a.id&&j.state==='完成')?.file||a?.file
@@ -78,6 +92,7 @@ function App(){
  })
  function applyEdit(){P({...p,...pending,shots:p.shots.map((a,i)=>a.lock||!pending.shots[i].changed?a:{...a,...pending.shots[i],scene3:undefined,pose:null,mask:null,dirty:true})});D(null);H('');U('')}
  function queue(arr,ref=''){busy('校验生成任务',async()=>{
+ await checkGPU()
  const shots=arr.filter(a=>!a.lock).map(a=>ref?{...spec(p,a),id:a.id+':'+ref,model:'Z-Image',prompt:(ref==='scene'?p.locations:p.characters)||a.anchor||a.prompt,test:false}:spec(p,a))
  if(shots.some(a=>!a.prompt?.trim()))throw Error('请先填写当前镜的提示词')
  if(shots.some(a=>['SCAIL-2','Wan Animate 2'].includes(a.model)&&(!a.pose||!(a.character||a.first))))throw Error('动作迁移需要在参考素材中绑定人物图，并从片场导出姿态与遮罩')
@@ -88,6 +103,7 @@ function App(){
  if(first.lock){notify('请先解锁第一镜');return}
  if(first.model!=='H3'||Object.values(first.refs).some(Boolean)){queue([first]);return}
  busy('Z-Image 正在生成首帧，请保持页面打开，完成后自动提交 H3',async()=>{
+ await checkGPU()
  const prompt=[p.style,p.characters,p.locations,first.storyboard?.构图,first.storyboard?.光影,first.storyboard?.主体动作与表情,first.title,'单张插画，画面无文字，无拼贴'].filter(Boolean).join('。')
  const size=p.ratio==='9:16'?[352,640]:p.ratio==='1:1'?[512,512]:[640,352]
  const [key]=await api('/api/queue',{project:p.id,shots:[{...spec(p,first),id:first.id+':first',model:'Z-Image',test:false,prompt,size}]})
@@ -123,13 +139,14 @@ function App(){
  <p>{spec(p,s).size.join(' × ')} {spec(p,s).test?' · 22 帧测试，非完整时长':''}</p>
  {s.model==='Qwen'&&<p>本机缺少 Qwen Image Edit 2511 权重</p>}</>}
  </fieldset></div>
+if(casting)return <Suspense fallback={<p>正在打开视频换角…</p>}><Recast source={source} api={api} upload={upload} onClose={closeCast} canReplace={!!s&&!s.lock} shot={s?.title} work={!!work||jobs.some(t=>['运行中','排队中'].includes(t.state))} onUse={(file,seconds)=>{if(s&&!s.lock){update({fileOverride:file,seconds,dirty:false});closeCast();notify('已放入当前镜头，原视频仍在素材库。')}}}/></Suspense>
 return <><header><div className="bar"><button className="brand" onClick={home}><span><Clapperboard/></span> H3 Studio</button>
  <nav>{['灵感模式','导演模式'].map((a,i)=><button key={a} className={mode===a?'on':''} onClick={()=>switchMode(a)}>{i?<Box/>:<Sparkles/>}{a}</button>)}</nav>
  <div className="row right"><button className="learn" onClick={()=>U('新手指南')}>新手指南</button><button onClick={()=>U('编剧设置')}>{writer} ▾</button><button title="生成队列" onClick={()=>open('生成队列')}><Layers/>{jobs.filter(a=>['运行中','排队中'].includes(a.state)).length||''}</button><button onClick={()=>open('我的作品')}><FolderOpen/>我的作品</button></div></div></header>
  {!s?<main className="home">
  <section className="hero"><div className="heroart"/><div className="copy"><div className="overline"><i/> H3 STUDIO　/　AI FILM LAB</div><h1>今天，想拍一个<br/>怎样的故事<span>？</span></h1></div>
  <button className="example" onClick={sample}><Play fill="white"/> 灯塔邮差 <span>·　30s</span></button></section>
- <section className="composer"><button className="tryout" onClick={lesson}>▶ 试拍双人递物 · 6 秒</button><div className="kinds row">{['AI 漫剧','图片生成','视频生成','图生视频'].map((v,i)=>{const Icon=[Clapperboard,Images,Video,MonitorPlay][i];return <button key={v} className={cfg.kind===v?'selected':''} onClick={()=>patch({kind:v})}><Icon/>{v}</button>})}</div>
+ <section className="composer"><button className="tryout" onClick={lesson}>▶ 试拍双人递物 · 6 秒</button><div className="kinds row">{['AI 漫剧','图片生成','视频生成','图生视频'].map((v,i)=>{const Icon=[Clapperboard,Images,Video,MonitorPlay][i];return <button key={v} className={cfg.kind===v?'selected':''} onClick={()=>patch({kind:v})}><Icon/>{v}</button>})}<button className="recast-entry" onClick={()=>openCast()}><RefreshCw/>视频换角</button></div>
  <textarea ref={txt} value={cfg.idea} onChange={e=>{const idea=e.target.value,m=idea.match(/(\d+)\s*(秒|分钟)/),auto=m?Math.min(300,+m[1]*(m[2]==='分钟'?60:1)):0;patch({idea,...(auto?{duration:auto}:{})})}} placeholder="我想拍一个关于……的故事。写下你的想法，交给 AI 来分镜。" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')assist()}}/>
  <div className="row wrap">{Object.entries(cfg.refs).map(([k,v])=>v?<button key={k} onClick={()=>patch({refs:{...cfg.refs,[k]:null}})}><img width="30" src={'/media/'+v}/>{roles[k]}<X/></button>:null)}</div>
  <div className="row options"><button onClick={()=>asset('wish',cfg.kind==='图生视频'?'first':'character')}><Plus/>添加素材</button><b/>
@@ -148,7 +165,7 @@ return <><header><div className="bar"><button className="brand" onClick={home}><
  <button onClick={()=>{I(p.shots.length);P({...p,shots:[...p.shots,{...s,id:uid(),title:'新镜头',file:null,fileOverride:null,lock:false}]})}}><Plus/>续镜</button></div>
  {pro?<Guard key={s.id+JSON.stringify(s.blocking)}><Suspense fallback={<p>加载 3D 片场…</p>}><Stage {...{s,update,upload,api,busy,notify,ratio:p.ratio,file:result(s)}}/></Suspense></Guard>:<div className="split"><section><div className="screen">{result(s)?<Media file={result(s)}/>:s.refs.first?<Media file={s.refs.first}/>:<><Clapperboard/><p>{s.storyboard?.主体动作与表情||s.title}</p><small>等待确认生成</small></>}</div><p>{s.sound}</p>
  <button onClick={()=>switchMode('导演模式')}><Box/>进入导演模式精修</button> <label className="button">导入视频<input type="file" hidden accept=".mp4" disabled={s.lock} onChange={e=>{let f=e.target.files?.[0];if(f)busy('导入视频',async()=>update({fileOverride:await upload(f)}))}}/></label></section>{editor}</div>}
- <div className="row wrap bottom"><button onClick={()=>update({lock:!s.lock})}>{s.lock?<Lock/>:<LockOpen/>}{s.lock?'已锁定':'锁定镜头'}</button>
+ <div className="row wrap bottom"><button className="recast-entry" onClick={()=>openCast(/\.(mp4|webm|mov)$/i.test(result(s)||'')?result(s):'')}><RefreshCw/>视频换角</button><button onClick={()=>update({lock:!s.lock})}>{s.lock?<Lock/>:<LockOpen/>}{s.lock?'已锁定':'锁定镜头'}</button>
  {pro&&<button onClick={()=>U('镜头编辑')}><Film/>分镜与提示词</button>}
  <button onClick={()=>busy('配置节点',async()=>{G(await api('/api/graph',spec(p,s)));SI(0);U('工作流')})}><Workflow/>工作流</button><button onClick={sync}>同步 ComfyUI</button><a target="_blank" href="http://127.0.0.1:18821/" title="未启动时双击桌面 H3 ComfyUI 画布">打开画布 ↗</a>
  <button onClick={()=>open('生成队列')}><Activity/>队列</button>
