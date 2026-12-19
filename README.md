@@ -1,0 +1,32 @@
+# H3 Studio
+
+A local Windows storyboard and 3D blocking studio for AI video creators.
+
+用一句话编剧，或亲手排练一场戏。React + Three.js + FastAPI + SQLite，支持 Codex CLI、DeepSeek、Claude 和 Gemini。当前为开发版。
+
+![双人绕桌递物练习](lesson.jpg)
+
+[新手操作手册](public/guide.txt) · 从首页进入「打开双人递物练习」，即可离线排演，不需要模型或 API Key。
+
+## Windows 快速启动
+
+需要 Python 3.11、Node.js 22+ 和 pnpm 10+（本次验证使用 Node.js 24、pnpm 11）。在项目目录打开 PowerShell。
+
+    python -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    pnpm install --frozen-lockfile --ignore-scripts
+    pnpm run build
+    .\.venv\Scripts\python.exe server.py
+
+打开 http://127.0.0.1:18765/ 。本地项目、日志和生成结果位于 data 目录。不要将服务暴露到公网。测试命令为 .\.venv\Scripts\python.exe -m unittest test_studio test_providers。
+
+## 可选集成
+
+- 编剧可在页面选择服务。Codex 使用登录后的 codex.exe，必要时设置 H3_CODEX 为可执行文件绝对路径。H3_SKILLS 可指向自有剧本参考资料目录。其他服务通过官方 API 联网，按账号计费，详见手册。请勿提交密钥。
+- 视频生成需要自行安装 ComfyUI，设置 COMFY_ROOT 指向含 main.py 和 .venv 的目录，安装 ComfyUI-H3Split、ComfyUI-GGUF 等所用节点。模型名称见 render.json、engine.py 和 motion.py。FFmpeg 和 FFprobe 应放在同一目录，设置 H3_FFMPEG 或加入 PATH。默认编码器 h264_amf 面向 AMD，其他硬件需要替换编码器。
+- 画布同步可把 H3StudioBridge 复制到 ComfyUI 的 custom_nodes 下，重启 ComfyUI 后打开画布。两端共用当前用户目录下的 H3StudioBridge 文件夹。同步前保存原画布。H3 分阶段采样与解码，默认同步采样图。需要自定义同步位置时，给 Studio 和 ComfyUI 设置相同的 H3_BRIDGE 目录。
+- 只加载可信的本地模型和素材。自动生成的走位与骨架是预演近似，复杂遮挡、手部接触、多人身份一致性需要人工检查。
+
+## License
+
+MIT for original code. Third-party software, AI services and model weights retain their own terms. No model weights, private skill libraries or credentials are included.
