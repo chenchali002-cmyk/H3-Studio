@@ -6,6 +6,10 @@ A local Windows storyboard and 3D blocking studio for AI video creators.
 
 ## Windows 首镜快速开始
 
+**[下载 Windows 安装包](https://github.com/chenchali002-cmyk/H3-Studio/releases/latest/download/H3-Studio-Windows-First-Shot.zip)**　·　[64 秒中文讲解](https://github.com/chenchali002-cmyk/H3-Studio/releases/latest/download/H3-Studio-Guide-ZH.mp4)　·　[8 页演示 PPT](https://github.com/chenchali002-cmyk/H3-Studio/releases/latest/download/H3-Studio-Guide-ZH.pptx)
+
+Windows x64 安装包内含前端和可离线安装的 Python 依赖。请准备 Windows、64 位 Python 3.11、FFmpeg 和 FFprobe。实际出片需要已配置好对应节点及模型的 ComfyUI。模型权重需另行获取。第一次可先检查环境，再决定是否启动显卡生成。
+
 解压已构建的 Windows 包，双击 **Install-H3Studio.cmd**，再从首页点 **生成第一个镜头**。复用你已有的 ComfyUI 和 MiniMax H3；无需编剧 API。 [完整安装、自检与模型说明](docs/first-shot.md)
 
 ## 视频换角试单

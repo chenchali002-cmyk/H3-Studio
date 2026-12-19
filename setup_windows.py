@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import json
 import os
+import platform
 import shutil
 import socket
 import subprocess
@@ -47,9 +48,18 @@ def start():
     if not (ROOT / "dist/index.html").is_file():
         raise RuntimeError("缺少已构建的前端。请下载 Windows 包，或先执行 pnpm run build。")
     port = studio_port()
-    if not available(port):
-        raise RuntimeError(f"本机端口 {port} 已被占用。请先退出旧版本，或设置 H3_STUDIO_PORT=18766 后启动。")
     url = f"http://127.0.0.1:{port}/"
+    if not available(port):
+        try:
+            saved_pid = int((ROOT / "data/studio.pid").read_text(encoding="ascii"))
+            with urllib.request.urlopen(url + "api/first-shot", timeout=2) as res:
+                existing = json.load(res)
+            if existing.get("studio_pid") == saved_pid and "checks" in existing:
+                webbrowser.open(url)
+                return
+        except (OSError, ValueError, AttributeError):
+            pass
+        raise RuntimeError(f"本机端口 {port} 已被占用。请先退出旧版本，或设置 H3_STUDIO_PORT=18766 后启动。")
     logs = ROOT / "data/logs"
     logs.mkdir(parents=True, exist_ok=True)
     log_path = logs / "startup.log"
@@ -99,8 +109,15 @@ def install(start_after=True):
     venv = ROOT / ".venv/Scripts/python.exe"
     if not venv.is_file():
         run(sys.executable, "-m", "venv", str(ROOT / ".venv"))
-    run(str(venv), "-m", "pip", "install", "--disable-pip-version-check",
-        "--only-binary=:all:", "-r", str(ROOT / "requirements.txt"))
+    wheels = ROOT / "wheels"
+    pip = [str(venv), "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:"]
+    if wheels.is_dir():
+        if platform.machine().lower() not in ("amd64", "x86_64") or sys.maxsize <= 2**32:
+            raise RuntimeError("此 Windows 包需使用 x64 版本的 Python 3.11。")
+        run(*pip, "--no-index", "--find-links", str(wheels), "--require-hashes",
+            "-r", str(ROOT / "requirements-windows.lock"))
+    else:
+        run(*pip, "-r", str(ROOT / "requirements.txt"))
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     temp = SETTINGS.with_suffix(".tmp")
     config = {"comfy_root": str(comfy) if comfy else None, "ffmpeg": str(ffmpeg) if ffmpeg else None}
