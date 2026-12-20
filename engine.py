@@ -2,6 +2,7 @@ import os,shutil
 import json, math, pathlib, subprocess, sys, time, urllib.request, urllib.error, uuid, socket
 from contextlib import contextmanager
 from director import read
+import model_store
 from setup_config import local_setting
 
 HOME = pathlib.Path(__file__).resolve().parent/'data'
@@ -35,7 +36,7 @@ def image_graph(d, name):
     edit=d.get('model')=='Qwen'
     if edit:
         media(d.get('first'))
-        if not list((CORE/'models').rglob('qwen-image-edit-2511-Q3_K_M.gguf')):
+        if not model_store.installed(CORE,HOME,'qwen-image-edit-2511-Q3_K_M.gguf'):
             raise ValueError('缺少 Qwen 编辑权重 qwen-image-edit-2511-Q3_K_M.gguf')
     g={'1':node('UNETLoader',unet_name='z_image_turbo_int8_convrot.safetensors',weight_dtype='default'),
        '2':node('CLIPLoader',clip_name='qwen_3_4b_fp8_mixed.safetensors',type='lumina2',device='default'),
@@ -108,6 +109,7 @@ def engine(tag,report):
         '--offline','--disable-auto-launch','--lowvram','--disable-pinned-memory','--use-pytorch-cross-attention',
         '--input-directory',str(MEDIA),'--output-directory',str(MEDIA),'--temp-directory',str(HOME/'cache'/tag),
         '--user-directory',str(HOME/'user'),'--disable-all-custom-nodes','--whitelist-custom-nodes','ComfyUI-H3Split','ComfyUI-GGUF']
+    args.extend(model_store.extra_args(HOME))
     report('启动本地引擎')
     with (LOG/(tag+'.log')).open('wb') as log:
         proc=subprocess.Popen(args,cwd=CORE,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)

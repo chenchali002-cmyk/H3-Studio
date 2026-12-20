@@ -1,0 +1,19 @@
+.ml{display:grid;gap:15px;color:#e0e1e8;font-size:14px;line-height:1.6;min-width:0}
+.ml p,.ml fieldset{padding:0;margin:0;border:0;min-width:0}
+.ml fieldset,.ml label,.ml-progress{display:grid;gap:8px}
+.ml label{font-weight:550}
+.ml select{box-sizing:border-box;min-width:0;width:100%;padding:10px 11px;background:#1c1e27;color:#f2f2f6;border:1px solid #393d4b;border-radius:9px;font-size:14px}
+.ml small,.ml-file{display:block;overflow-wrap:anywhere;font-size:12px;color:#a5adbf}
+.ml small svg,.ml-done svg{vertical-align:middle}
+.ml .ml-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:14px 12px;background:#20232d;border:1px solid #353944;border-radius:12px;color:#bfc3d1;font-size:12px}
+.ml-summary strong{display:block;color:#fff;font-size:15px;margin-top:3px}
+.ml-summary div:last-child strong,.ml a,.ml-done{color:#8debd1}
+.ml summary{cursor:pointer}
+.ml-file{padding:9px 0;border-bottom:1px solid #363946}
+.ml-file b{color:#fff}
+.ml .ml-check{display:flex;align-items:flex-start;font-size:13px;font-weight:400}
+.ml input[type=checkbox]{flex:none;width:16px;height:16px;accent-color:#ffa36c;margin-top:3px}
+.ml button{justify-content:center}
+.ml [role=alert]{color:#ffc590;background:#392c28;border-radius:8px;padding:10px}
+.ml progress{width:100%;accent-color:#7ce2cc}
+.ml .ml-progress{background:#21242c;padding:12px;border-radius:10px}

@@ -1,5 +1,6 @@
 """Preflight and a no-API, fixed-size MiniMax H3 starter shot."""
 import shutil
+import model_store
 import socket
 from pathlib import Path
 
@@ -44,15 +45,14 @@ def preflight():
     mark("ComfyUI 的 Python", (CORE / ".venv/Scripts/python.exe").is_file(),
          "当前首镜流程需要该 ComfyUI 目录内的 .venv/Scripts/python.exe。")
     nodes = CORE / "custom_nodes"
-    mark("H3Split 两段式节点", (nodes / "ComfyUI-H3Split").is_dir(),
-         "请在已验证支持 H3 的 ComfyUI 环境安装 ComfyUI-H3Split。")
+    mark("H3Split 两段式节点", (nodes / "ComfyUI-H3Split" / "__init__.py").is_file(),
+         "运行「模型下载」中的首镜组会补装随包的 H3Split。")
     ffmpeg = Path(shutil.which(FF) or FF)
     mark("FFmpeg 和 FFprobe", ffmpeg.is_file() and ffmpeg.with_name("ffprobe.exe").is_file(),
          "选择 ffmpeg.exe；同目录还应有 ffprobe.exe。")
     for name, dirs in model_requirements().items():
-        found = any((CORE / "models" / directory / name).is_file() for directory in dirs)
-        mark(name, found, "在现有 ComfyUI 的模型目录中配置此权重。"
-                          "如果环境用外部模型目录，当前向导需要把对应模型目录链接到 ComfyUI/models。")
+        found = model_store.installed(CORE, HOME, name)
+        mark(name, found, "在「模型下载」里选 MiniMax H3 首镜组，补齐并校验文件。")
     free = shutil.disk_usage(HOME).free
     mark("工作盘可用空间至少 5 GiB", free >= 5 * (1024**3),
          "生成需要空间保存采样中间文件、日志和成片。")

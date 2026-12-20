@@ -9,10 +9,12 @@ from engine import HOME, CORE, MEDIA, LOG, render, graphs, media, assemble, ff, 
 from director import generate, ROOT, CODEX, SKILLS
 import uvicorn
 import recast_service
+import model_api
 from first_shot import preflight, shot_spec
 from setup_config import studio_port
 
 app=FastAPI(lifespan=recast_service.lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+app.include_router(model_api.router)
 studio_http_port=studio_port()
 url=f'http://127.0.0.1:{studio_http_port}'
 BRIDGE = Path(os.getenv('H3_BRIDGE') or Path.home()/'H3StudioBridge')

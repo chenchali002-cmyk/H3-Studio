@@ -2,6 +2,7 @@ import React,{useState as S,useEffect as E,useRef as R,lazy,Suspense} from 'reac
 import {createRoot} from 'react-dom/client'
 import {Sparkles,Clapperboard,PanelsTopLeft,FolderOpen,Plus,Settings2,Palette,Film,Images,Video,Clock3,Ratio,ChevronDown,ArrowUpRight,Play,RefreshCw,Layers,Box,Lock,LockOpen,Send,Download,X,ChevronRight,LoaderCircle,WandSparkles,History,Camera,Save,Workflow,Activity,ArrowLeft,Check,ImagePlus,MonitorPlay} from 'lucide-react'
 import './style.css'
+import ModelLibrary from './ModelLibrary'
 const Recast=lazy(()=>import('./Recast'))
 const Stage=lazy(()=>import('./Stage').then(m=>({default:m.Stage})))
 const Graph=lazy(()=>import('./Graph'))
@@ -145,7 +146,7 @@ function App(){
 if(casting)return <Suspense fallback={<p>正在打开视频换角…</p>}><Recast source={source} api={api} upload={upload} onClose={closeCast} canReplace={!!s&&!s.lock} shot={s?.title} work={!!work||jobs.some(t=>['运行中','排队中'].includes(t.state))} onUse={(file,seconds)=>{if(s&&!s.lock){update({fileOverride:file,seconds,dirty:false});closeCast();notify('已放入当前镜头，原视频仍在素材库。')}}}/></Suspense>
 return <><header><div className="bar"><button className="brand" onClick={home}><span><Clapperboard/></span> H3 Studio</button>
  <nav>{['灵感模式','导演模式'].map((a,i)=><button key={a} className={mode===a?'on':''} onClick={()=>switchMode(a)}>{i?<Box/>:<Sparkles/>}{a}</button>)}</nav>
- <div className="row right"><button className="learn" onClick={()=>U('新手指南')}>新手指南</button><button onClick={()=>U('编剧设置')}>{writer} ▾</button><button title="生成队列" onClick={()=>open('生成队列')}><Layers/>{jobs.filter(a=>['运行中','排队中'].includes(a.state)).length||''}</button><button onClick={()=>open('我的作品')}><FolderOpen/>我的作品</button></div></div></header>
+ <div className="row right"><button onClick={()=>U('模型下载')}>模型下载</button><button className="learn" onClick={()=>U('新手指南')}>新手指南</button><button onClick={()=>U('编剧设置')}>{writer} ▾</button><button title="生成队列" onClick={()=>open('生成队列')}><Layers/>{jobs.filter(a=>['运行中','排队中'].includes(a.state)).length||''}</button><button onClick={()=>open('我的作品')}><FolderOpen/>我的作品</button></div></div></header>
  {!s?<main className="home">
  <section className="hero"><div className="heroart"/><div className="copy"><div className="overline"><i/> H3 STUDIO　/　AI FILM LAB</div><h1>今天，想拍一个<br/>怎样的故事<span>？</span></h1></div>
  <button className="example" onClick={sample}><Play fill="white"/> 灯塔邮差 <span>·　30s</span></button></section>
@@ -176,7 +177,8 @@ return <><header><div className="bar"><button className="brand" onClick={home}><
  <span className="spacer"/><small>{s.model} · {spec(p,s).size.join('×')}</small><button disabled={s.lock} className="cta" onClick={()=>queue([s])}><Play/>{result(s)?'重新生成当前镜':'生成当前镜'}</button></div>
  {pro&&<details><summary>当前镜提示词 · H3</summary>{editor}</details>}</main>}
  {popup&&<div className="shade" onMouseDown={e=>{if(e.target===e.currentTarget)U('')}}><section className={'drawer '+(popup==='工作流'?'large':'')}><div className="row heading"><h2>{popup}</h2><span className="spacer"/><button onClick={()=>U('')}><X/></button></div>
- {popup==='生成第一个镜头'&&<><p>MiniMax H3 本地样片：768×480、22 帧，约 0.9 秒。不会调用编剧服务，不需要 API Key。</p>{firstCheck?<><ul className="first-checks">{firstCheck.checks.map(x=><li key={x.label}><b>{x.ok?'通过':'待处理'} · {x.label}</b>{x.hint&&<small>{x.hint}</small>}</li>)}</ul><div className="row wrap"><button onClick={openFirst} disabled={!!work}>重新检查</button><button className="cta" disabled={!firstCheck.ready||!!work} onClick={makeFirst}>用本机显卡生成</button></div></>:<p>检查本机环境中…</p>}<p>检查只确认文件和端口，实际能否生成以显卡跑出的成片为准。</p></>}
+ {popup==='模型下载'&&<ModelLibrary api={api} onFirst={openFirst}/>}
+ {popup==='生成第一个镜头'&&<><button onClick={()=>U('模型下载')}>下载或校验 H3 模型</button><p>MiniMax H3 本地样片：768×480、22 帧，约 0.9 秒。不会调用编剧服务，不需要 API Key。</p>{firstCheck?<><ul className="first-checks">{firstCheck.checks.map(x=><li key={x.label}><b>{x.ok?'通过':'待处理'} · {x.label}</b>{x.hint&&<small>{x.hint}</small>}</li>)}</ul><div className="row wrap"><button onClick={openFirst} disabled={!!work}>重新检查</button><button className="cta" disabled={!firstCheck.ready||!!work} onClick={makeFirst}>用本机显卡生成</button></div></>:<p>检查本机环境中…</p>}<p>检查只确认文件和端口，实际能否生成以显卡跑出的成片为准。</p></>}
  {popup==='编剧设置'&&<div className="form"><label>剧本、分镜和改稿共用此服务{pick(['Codex','DeepSeek','Claude','Gemini'],writer,setWriter)}</label>
  {writer==='Codex'?<p>使用本机 CLI 登录态和可选剧本技能。</p>:<><label>模型 ID，可按账号权限修改<input value={models[writer]} onChange={e=>setModels({...models,[writer]:e.target.value})}/></label><label>API Key，仅本次页面有效<input type="password" autoComplete="off" placeholder="留空使用服务端环境变量" value={keys[writer]||''} onChange={e=>setKeys({...keys,[writer]:e.target.value})}/></label><p>生成时将创意和相关分镜发给 {writer} 官方 API，按账号计费。不会发送本机私有技能文件。刷新页面清空密钥并回到 Codex。</p><button onClick={()=>setKeys({})}>清空所有临时密钥</button></>}
  <button className="cta" onClick={()=>U('')}>使用 {writer}</button></div>}
